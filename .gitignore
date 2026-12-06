@@ -5,6 +5,7 @@
 .Rhistory
 .RData
 .Rproj.user/
+Rplots.pdf
 
 # LaTeX (file ausiliari)
 *.aux
