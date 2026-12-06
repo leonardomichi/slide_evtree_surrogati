@@ -1,0 +1,57 @@
+randomForest 4.7-1.1
+Type rfNews() to see new features/changes/bug fixes.
+Loading required package: partykit
+Loading required package: grid
+Loading required package: libcoin
+Loading required package: mvtnorm
+n= 400 
+
+node), split, n, loss, yval, (yprob)
+      * denotes terminal node
+
+1) root 400 193 B (0.4825000 0.5175000)  
+  2) x2< 0.8767485 350 173 A (0.5057143 0.4942857)  
+    4) x1< 0.4777159 172  75 A (0.5639535 0.4360465) *
+    5) x1>=0.4777159 178  80 B (0.4494382 0.5505618) *
+  3) x2>=0.8767485 50  16 B (0.3200000 0.6800000)  
+    6) x1>=0.5059474 16   0 A (1.0000000 0.0000000) *
+    7) x1< 0.5059474 34   0 B (0.0000000 1.0000000) *
+[1] 0.6125
+
+Model formula:
+y ~ x1 + x2
+
+Fitted party:
+[1] root
+|   [2] x2 < 0.50085
+|   |   [3] x1 < 0.49851: A (n = 102, err = 0.0%)
+|   |   [4] x1 >= 0.49851: B (n = 92, err = 0.0%)
+|   [5] x2 >= 0.50085
+|   |   [6] x1 < 0.50044: B (n = 115, err = 0.0%)
+|   |   [7] x1 >= 0.50044: A (n = 91, err = 0.0%)
+
+Number of inner nodes:    3
+Number of terminal nodes: 4
+[1] 1
+scacchiera fatto
+Vehicle fatto
+Boston fatto
+        caso    modello fid.oob fid.test foglie
+1 scacchiera   CART.BAT   0.642    0.610   6.50
+2 scacchiera EVTREE.BAT   0.953    0.952   4.25
+3 scacchiera     Banale   0.514    0.506   1.00
+4    Vehicle   CART.BAT   0.779    0.737   8.70
+5    Vehicle EVTREE.BAT   0.824    0.770  11.00
+6    Vehicle     Banale   0.280    0.248   1.00
+7     Boston   CART.BAT   0.913    0.875   7.50
+8     Boston EVTREE.BAT   0.941    0.902  10.50
+        caso   misura  media    se evtree.meglio pari cart.meglio
+1 scacchiera  fid.oob  0.311 0.027            19    0           1
+2 scacchiera fid.test  0.342 0.029            20    0           0
+3 scacchiera   foglie -2.250 0.517             0    2          18
+4    Vehicle  fid.oob  0.044 0.004            20    0           0
+5    Vehicle fid.test  0.033 0.007            17    1           2
+6    Vehicle   foglie  2.300 0.417            17    1           2
+7     Boston  fid.oob  0.029 0.002            20    0           0
+8     Boston fid.test  0.027 0.007            18    0           2
+9     Boston   foglie  3.000 0.332            20    0           0

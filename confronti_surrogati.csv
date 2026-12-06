@@ -1,0 +1,10 @@
+"caso","misura","media","se","evtree.meglio","pari","cart.meglio"
+"scacchiera","fid.oob",0.311,0.027,19,0,1
+"scacchiera","fid.test",0.342,0.029,20,0,0
+"scacchiera","foglie",-2.25,0.517,0,2,18
+"Vehicle","fid.oob",0.044,0.004,20,0,0
+"Vehicle","fid.test",0.033,0.007,17,1,2
+"Vehicle","foglie",2.3,0.417,17,1,2
+"Boston","fid.oob",0.029,0.002,20,0,0
+"Boston","fid.test",0.027,0.007,18,0,2
+"Boston","foglie",3,0.332,20,0,0

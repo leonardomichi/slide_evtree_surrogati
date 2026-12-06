@@ -1,0 +1,9 @@
+"caso","modello","fid.oob","fid.test","foglie"
+"scacchiera","CART.BAT",0.642,0.61,6.5
+"scacchiera","EVTREE.BAT",0.953,0.952,4.25
+"scacchiera","Banale",0.514,0.506,1
+"Vehicle","CART.BAT",0.779,0.737,8.7
+"Vehicle","EVTREE.BAT",0.824,0.77,11
+"Vehicle","Banale",0.28,0.248,1
+"Boston","CART.BAT",0.913,0.875,7.5
+"Boston","EVTREE.BAT",0.941,0.902,10.5

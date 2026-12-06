@@ -1,0 +1,259 @@
+% =============================================================================
+% MASL - evtree vs CART as born-again trees of a random forest: three cases
+% Compile with pdflatex after running crea_figure_slide.R
+% (it reads risultati_surrogati.csv, written by Evtree_albero_surrogato.R,
+%  and creates fig/ and numeri.tex)
+% =============================================================================
+\documentclass[11pt,aspectratio=43]{beamer}
+\usepackage{amsmath,amssymb,graphicx,array,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+% ---- colours
+\definecolor{titlebg}{HTML}{1D4ED8}   % title band: royal blue
+\definecolor{accent}{HTML}{F97316}    % bullets and rules: orange
+\definecolor{sky}{HTML}{DBEAFE}       % light boxes
+\definecolor{hl}{HTML}{FFEDD5}        % key-message box
+\definecolor{cartc}{HTML}{E11D48}     % CART: rose red
+\definecolor{evc}{HTML}{059669}       % evtree: emerald
+\definecolor{rfc}{HTML}{D97706}       % random forest: amber
+\definecolor{cartl}{HTML}{FECDD3}
+\definecolor{evl}{HTML}{A7F3D0}
+\definecolor{testc}{HTML}{2563EB}    % test fidelity: blue
+\definecolor{testl}{HTML}{DBEAFE}
+
+% ---- layout
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{frametitle}{fg=white,bg=titlebg}
+\setbeamerfont{frametitle}{size=\normalsize,series=\bfseries}
+\setbeamercolor{titlerule}{bg=accent}
+\setbeamertemplate{frametitle}{\nointerlineskip
+  \begin{beamercolorbox}[wd=\paperwidth,ht=2.6ex,dp=1.1ex,leftskip=0.35cm,rightskip=0.35cm]{frametitle}
+  \usebeamerfont{frametitle}\insertframetitle\end{beamercolorbox}%
+  \nointerlineskip\begin{beamercolorbox}[wd=\paperwidth,ht=0.7mm,dp=0pt]{titlerule}\end{beamercolorbox}\vspace{0.5ex}}
+\setbeamercolor{itemize item}{fg=accent}
+\setbeamertemplate{itemize item}{\small\raise0.15ex\hbox{$\blacktriangleright$}}
+\setbeamertemplate{footline}{\hfill{\color{titlebg}\scriptsize\bfseries\insertframenumber\,/\,\inserttotalframenumber}\hspace{0.35cm}\vspace{0.2cm}}
+\setbeamersize{text margin left=0.6cm,text margin right=0.6cm}
+\newcommand{\rif}[1]{\hfill{\tiny\mdseries [#1]}}
+\newcommand{\nota}[1]{\fcolorbox{accent}{hl}{\parbox{\dimexpr\textwidth-2\fboxsep-2\fboxrule}{\centering #1}}}
+\newcommand{\CART}{\textcolor{cartc}{\textbf{CART}}}
+\newcommand{\EV}{\textcolor{evc}{\textbf{evtree}}}
+\newcommand{\CB}{\textcolor{cartc}{\textbf{CART-BAT}}}
+\newcommand{\EB}{\textcolor{evc}{\textbf{EVTREE-BAT}}}
+% reference list with hanging indent
+\newcommand{\gruppo}[1]{\vspace{1ex}{\color{titlebg}\textbf{#1}}}
+\newenvironment{riferimenti}{\begin{list}{}{\setlength{\leftmargin}{1.2em}\setlength{\itemindent}{-1.2em}%
+  \setlength{\itemsep}{0.4ex}\setlength{\parsep}{0pt}\setlength{\topsep}{0.3ex}}}{\end{list}}
+% strengths and limitations of a case, side by side
+\newcommand{\proscons}[2]{%
+  \begin{columns}[T]
+  \begin{column}{0.49\textwidth}\setlength{\fboxsep}{3pt}%
+    \colorbox{evl!45}{\parbox{\dimexpr\linewidth-6pt}{\footnotesize\textcolor{evc}{\textbf{Strengths}}\\ #1}}
+  \end{column}
+  \begin{column}{0.49\textwidth}\setlength{\fboxsep}{3pt}%
+    \colorbox{cartl!60}{\parbox{\dimexpr\linewidth-6pt}{\footnotesize\textcolor{cartc}{\textbf{Limitations}}\\ #2}}
+  \end{column}
+  \end{columns}}
+\input{numeri}
+
+\begin{document}
+
+% ---------------------------------------------------------------- SLIDE 1: evtree, the idea
+\begin{frame}{evtree: globally optimal trees \rif{Grubinger, Zeileis and Pfeiffer, 2011}}
+\small
+\begin{columns}[T]
+\begin{column}{0.55\textwidth}
+\begin{itemize}\setlength{\itemsep}{0.6ex}
+\item \CART\ is \textbf{greedy}: it picks the best split at each step and never goes back
+\item A split that is useless on its own but excellent together with the next one is never chosen
+\item \EV\ compares \textbf{whole trees} and looks for the one with the lowest cost
+\end{itemize}
+\end{column}
+\begin{column}{0.43\textwidth}
+\centering
+\includegraphics[width=\textwidth]{fig/scacchiera.pdf}\\[0.2ex]
+{\scriptsize Chessboard, depth 2: no single first split reduces the error, so CART cannot get started}
+\end{column}
+\end{columns}
+\vspace{1ex}
+\centering
+\colorbox{sky}{\parbox{\dimexpr\textwidth-2\fboxsep}{\centering
+$\displaystyle \text{cost}(T) \;=\; \underbrace{2N\cdot MC(T)}_{2\,\times\,\text{misclassified units}} \;+\; \underbrace{\alpha\, M \log N}_{\alpha \log N \text{ per leaf}}$\\[0.3ex]
+{\footnotesize $N$: units, \ $MC$: misclassification rate, \ $M$: leaves, \ $\alpha$: complexity (default 1)}}}
+\vspace{0.8ex}
+
+\raggedright
+\begin{itemize}
+\item A BIC-type trade-off: an extra leaf pays off only if it removes at least $\alpha\log N/2$ errors.
+On Vehicle ($N=\vnVe$, $\alpha=1$): $\log N/2=\vsogliaVe$, so at least \verrMinVe\ fewer misclassified units
+\end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------- SLIDE 2: evtree, the algorithm
+\begin{frame}{How evtree searches: an evolutionary algorithm}
+\small
+\begin{columns}[T]
+\begin{column}{0.5\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize, node distance=0.3cm,
+  stp/.style={draw=titlebg, rounded corners=3pt, fill=sky, align=center, text width=4.0cm, minimum height=0.72cm, line width=0.6pt},
+  arr/.style={-{Stealth[length=1.8mm]}, very thick, accent}]
+\node[stp] (s1) {\textbf{1. Start}: 100 random trees,\\one random split each};
+\node[stp, below=of s1, fill=evl!60, draw=evc] (s2) {\textbf{2. Variation}: each tree gets\\one random change};
+\node[stp, below=of s2] (s3) {\textbf{3. Evaluation}: cost of the new tree};
+\node[stp, below=of s3, fill=hl, draw=accent] (s4) {\textbf{4. Selection}: keep the better\\of parent and offspring};
+\node[stp, below=of s4, fill=white] (s5) {\textbf{Stop} when the best 5\% of trees\\stop improving (max 10{,}000\\iterations): return the best tree};
+\draw[arr] (s1) -- (s2); \draw[arr] (s2) -- (s3); \draw[arr] (s3) -- (s4); \draw[arr] (s4) -- (s5);
+\draw[arr] (s4.east) -- ++(0.3,0) |- node[pos=0.25, right, font=\scriptsize, text=accent]{repeat} (s2.east);
+\end{tikzpicture}
+\end{column}
+\begin{column}{0.48\textwidth}
+\textbf{Five possible changes}\\
+{\footnotesize one chosen at random, each with probability 0.2}
+\begin{itemize}\setlength{\itemsep}{0.3ex}
+\item \textbf{Split}: a random leaf gets a random split
+\item \textbf{Prune}: a split whose two children are leaves is removed
+\item \textbf{Major mutation}: new variable and/or new split point
+\item \textbf{Minor mutation}: split point shifted slightly
+\item \textbf{Crossover}: two trees exchange subtrees
+\end{itemize}
+\end{column}
+\end{columns}
+\vspace{0.8ex}
+\nota{Each tree competes only with its own offspring: the population stays\\
+diverse and the search tries combinations of splits CART never reaches}
+\end{frame}
+
+% ---------------------------------------------------------------- SLIDE 3: surrogate and design
+\begin{frame}{Summarising a random forest with one tree \rif{Breiman and Shang, 1996}}
+\small
+\textbf{Born-again tree}: a small tree fitted to the \textbf{forest's predictions} instead of $y$.
+The forest is used anyway: which tree summarises it better, \CART\ or \EV?
+\vspace{0.6ex}
+
+\centering
+\begin{tikzpicture}[font=\scriptsize, node distance=0.45cm,
+  box/.style={draw=titlebg, rounded corners=3pt, fill=sky, align=center, minimum height=0.85cm, text width=2.15cm, line width=0.6pt},
+  arr/.style={-{Stealth[length=1.8mm]}, very thick, accent}]
+\node[box] (tr) {training data\\(70\%)};
+\node[box, right=of tr, fill=rfc!15, draw=rfc] (rf) {\textcolor{rfc}{\textbf{random forest}}\\500 trees};
+\node[box, right=of rf] (ps) {pseudo-labels:\\\textbf{OOB} predictions};
+\node[box, right=of ps, fill=white] (al) {small tree\\(depth $\le 4$)\\\CART\ or \EV};
+\draw[arr] (tr) -- (rf); \draw[arr] (rf) -- (ps); \draw[arr] (ps) -- (al);
+\node[box, below=0.55cm of al, fill=testl, draw=testc, text width=2.9cm] (ft)
+  {\textbf{test fidelity}\\new units (30\%) vs\\the forest's predictions};
+\node[box, left=0.5cm of ft, fill=evl!60, draw=evc, text width=2.9cm] (fo)
+  {\textbf{OOB fidelity}\\training units vs\\the OOB predictions};
+\draw[arr] (al.south) -- (ft.north);
+\draw[arr] (al.south west) -- (fo.north east);
+\end{tikzpicture}
+\vspace{0.3ex}
+
+\raggedright
+\begin{itemize}\setlength{\itemsep}{0.3ex}
+\item \textbf{OOB fidelity}: does the tree reproduce what it has to summarise?\\ \textbf{Test fidelity}: does the summary still hold on new units?
+\item Fidelity = share of equal predictions (classification), $R^2$ with the forest (regression)
+\item Same constraints (depth $\le 4$, $\ge 10$ units per leaf): \CB\ ($cp=0.01$) vs \EB\ ($\alpha=1$)
+\item Three cases, \vnsim\ repetitions each, paired: same split, same forest, same pseudo-labels
+\end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------- SLIDE 4: chessboard
+\begin{frame}{Case 1: chessboard (simulated)}
+\small
+Pure interaction in $x_1, x_2$, 8 noise variables, 10\% label noise, $n=2000$
+
+\centering\includegraphics[width=\textwidth]{fig/scacchiera_casi.pdf}\\
+{\scriptsize class on the training units, repetition 1: \textcolor{testc}{$\blacksquare$}~A \ \textcolor{accent}{$\blacksquare$}~B; \ right: one line per repetition}
+\raggedright
+\begin{itemize}\setlength{\itemsep}{0.2ex}
+\item OOB fidelity: \CB\ \vfidOobCartS, barely above a tree with no splits (\vfidOobBanaleS); \EB\ \vfidOobEvS, better in \vvOobS/\vnsim\ repetitions (test: \vvTestS/\vnsim)
+\end{itemize}
+\proscons{Shows the mechanism: greedy splits cannot see the interaction, the global search finds it with fewer leaves (\vfogEvS\ vs \vfogCartS); \CB\ finds it in only 2 repetitions}
+{Built to favour evtree: pure interactions with no main effects are rare in real data}
+\end{frame}
+
+% ---------------------------------------------------------------- SLIDE 5: Vehicle
+\begin{frame}{Case 2: Vehicle (real data, classification)}
+\small
+\begin{columns}[T]
+\begin{column}{0.47\textwidth}
+\centering\includegraphics[width=\textwidth]{fig/Vehicle.pdf}\\
+{\scriptsize 846 vehicle silhouettes, 18 shape measures; classes: bus, van, Opel, Saab}
+\end{column}
+\begin{column}{0.51\textwidth}
+\begin{itemize}\setlength{\itemsep}{0.4ex}
+\item OOB fidelity: \CB\ \vfidOobCartV, \EB\ \vfidOobEvV; difference $\vdOobV$ (s.e.\ \vseOobV), \vvOobV/\vnsim
+\item Test fidelity: \CB\ \vfidTestCartV, \EB\ \vfidTestEvV; difference $\vdTestV$ (s.e.\ \vseTestV), \vvTestV/\vnsim
+\item Leaves: \CB\ \vfogCartV, \EB\ \vfogEvV
+\end{itemize}
+\end{column}
+\end{columns}
+\vspace{0.8ex}
+\proscons{Real data: \EB\ reproduces the OOB predictions better in all \vnsim\ repetitions, and the gain holds on new units (\vvTestV/\vnsim)}
+{The gain is a few points, and \EB\ uses more leaves (\vfogEvV\ vs \vfogCartV): part of it may come from size, not from the global search}
+\end{frame}
+
+% ---------------------------------------------------------------- SLIDE 6: Boston
+\begin{frame}{Case 3: Boston (real data, regression)}
+\small
+\begin{columns}[T]
+\begin{column}{0.47\textwidth}
+\centering\includegraphics[width=\textwidth]{fig/Boston.pdf}\\
+{\scriptsize 506 areas of Boston, median house price (\texttt{medv}), 13 predictors}
+\end{column}
+\begin{column}{0.51\textwidth}
+\begin{itemize}\setlength{\itemsep}{0.4ex}
+\item OOB fidelity ($R^2$): \CB\ \vfidOobCartB, \EB\ \vfidOobEvB; difference $\vdOobB$ (s.e.\ \vseOobB), \vvOobB/\vnsim
+\item Test fidelity: \CB\ \vfidTestCartB, \EB\ \vfidTestEvB; difference $\vdTestB$ (s.e.\ \vseTestB), \vvTestB/\vnsim
+\item Leaves: \CB\ \vfogCartB, \EB\ \vfogEvB
+\end{itemize}
+\end{column}
+\end{columns}
+\vspace{0.8ex}
+\proscons{Regression too: \EB\ is more faithful in all \vnsim\ repetitions and on new units (\vvTestB/\vnsim); the OOB gain is very stable (s.e.\ \vseOobB)}
+{\EB\ is larger in every repetition (\vfogEvB\ vs \vfogCartB\ leaves): the gain may come from the extra leaves rather than the global search}
+\end{frame}
+
+% ---------------------------------------------------------------- SLIDE 7: overview
+\begin{frame}{Overview: EVTREE-BAT vs CART-BAT}
+\small
+\centering\includegraphics[width=\textwidth]{fig/sintesi.pdf}\\
+{\scriptsize paired differences in fidelity, mean $\pm$ 2 s.e.: \textcolor{evc}{$\bullet$}~OOB \ \textcolor{testc}{$\bullet$}~test}
+\vspace{0.5ex}
+
+\renewcommand{\arraystretch}{1.15}
+\footnotesize\setlength{\tabcolsep}{5pt}
+\begin{tabular}{>{\bfseries}l c c c}
+ & OOB fidelity & test fidelity & leaves \\
+ & {\scriptsize EVTREE$-$CART (wins)} & {\scriptsize EVTREE$-$CART (wins)} & {\scriptsize CART / EVTREE} \\ \hline
+Chessboard & $\vdOobS$ \ (\vvOobS/\vnsim) & $\vdTestS$ \ (\vvTestS/\vnsim) & \vfogCartS\ / \vfogEvS \\
+Vehicle & $\vdOobV$ \ (\vvOobV/\vnsim) & $\vdTestV$ \ (\vvTestV/\vnsim) & \vfogCartV\ / \vfogEvV \\
+Boston & $\vdOobB$ \ (\vvOobB/\vnsim) & $\vdTestB$ \ (\vvTestB/\vnsim) & \vfogCartB\ / \vfogEvB \\ \hline
+\end{tabular}\\[0.2ex]
+{\scriptsize wins: repetitions in which \EB\ is more faithful to the forest than \CB}
+\vspace{0.8ex}
+
+\nota{\EB\ summarises the forest better in all three cases, also on new units;\\
+by a lot with a pure interaction, by a few points (with more leaves) on real data}
+\end{frame}
+
+% ---------------------------------------------------------------- SLIDE 8: references
+\begin{frame}{References}
+\footnotesize
+
+\gruppo{Papers}
+\begin{riferimenti}
+\item Breiman L., Friedman J.\,H., Olshen R.\,A., Stone C.\,J. (1984). \emph{Classification and Regression Trees}. Wadsworth.
+\item Breiman L., Shang N. (1996). Born again trees. Technical report, University of California, Berkeley.
+\item Breiman L. (2001). Random forests. \emph{Machine Learning}, 45(1), 5--32.
+\item Grubinger T., Zeileis A., Pfeiffer K.-P. (2011). evtree: Evolutionary learning of globally optimal classification and regression trees in R. Working Paper 2011-20, Universität Innsbruck; published in \emph{Journal of Statistical Software}, 61(1), 1--29 (2014).
+\end{riferimenti}
+
+\gruppo{Course material}
+\begin{riferimenti}
+\item Gottard A. (2026). \emph{Multivariate Analysis and Statistical Learning}: lecture slides and R labs. University of Florence, academic year 2026/27.
+\end{riferimenti}
+\end{frame}
+
+\end{document}
